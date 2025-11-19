@@ -1,0 +1,11 @@
+{
+    "Dashboard": true,
+    "Users": true,
+    "Auth": true,
+    "Loans": true,
+    "Vendors": true,
+    "CPG": true,
+    "CpgFactors": true,
+    "Support": true,
+    "Balon": true
+}
