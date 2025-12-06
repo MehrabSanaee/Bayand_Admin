@@ -162,7 +162,7 @@
                             @foreach($nonBlockedOrRejected as $request)
                             <tr>
                                 <td class="text-center">{{ $request->user->fname . ' ' . $request->user->lname ?? '-' }}</td>
-                                <td class="text-center">{{ $request->user->phone ?? '-' }}</td>
+                                <td class="text-center" style="direction: ltr;">{{ $request->user->phone ? chunk_split($request->user->phone, 4, ' ') : '-' }}</td>
                                 <td class="text-center">{{ $request->user->national_id ?? '-' }}</td>
                                 <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->created_at)->format('Y/m/d') }}</td>
                                 <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->updated_at)->format('Y/m/d') }}</td>
@@ -261,7 +261,7 @@
                                 @foreach($blockedOrRejected as $request)
                                     <tr>
                                         <td class="text-center">{{ $request->user->fname . ' ' . $request->user->lname ?? '-' }}</td>
-                                        <td class="text-center">{{ $request->user->phone ?? '-' }}</td>
+                                        <td class="text-center" style="direction: ltr;">{{ $request->user->phone ?? '-' }}</td>
                                         <td class="text-center">{{ $request->user->national_id ?? '-' }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->created_at)->format('Y/m/d') }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->updated_at)->format('Y/m/d') }}</td>
@@ -328,7 +328,7 @@
                                 @foreach($adminRejected as $request)
                                     <tr>
                                         <td class="text-center">{{ $request->user->fname . ' ' . $request->user->lname ?? '-' }}</td>
-                                        <td class="text-center">{{ $request->user->phone ?? '-' }}</td>
+                                        <td class="text-center" style="direction: ltr;">{{ $request->user->phone ?? '-' }}</td>
                                         <td class="text-center">{{ $request->user->national_id ?? '-' }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->created_at)->format('Y/m/d') }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->updated_at)->format('Y/m/d') }}</td>
@@ -427,7 +427,7 @@
                                 @foreach($deletedRequests as $request)
                                     <tr>
                                         <td class="text-center">{{ $request->user->fname . ' ' . $request->user->lname ?? '-' }}</td>
-                                        <td class="text-center">{{ $request->user->phone ?? '-' }}</td>
+                                        <td class="text-center" style="direction: ltr;">{{ $request->user->phone ?? '-' }}</td>
                                         <td class="text-center">{{ $request->user->national_id ?? '-' }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->created_at)->format('Y/m/d') }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->updated_at)->format('Y/m/d') }}</td>
@@ -482,7 +482,7 @@
                                 @foreach($paidRequests as $request)
                                     <tr>
                                         <td class="text-center">{{ $request->user->fname . ' ' . $request->user->lname ?? '-' }}</td>
-                                        <td class="text-center">{{ $request->user->phone ?? '-' }}</td>
+                                        <td class="text-center" style="direction: ltr;">{{ $request->user->phone ?? '-' }}</td>
                                         <td class="text-center">{{ $request->user->national_id ?? '-' }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->created_at)->format('Y/m/d') }}</td>
                                         <td class="text-center">{{ \Morilog\Jalali\Jalalian::fromDateTime($request->updated_at)->format('Y/m/d') }}</td>
@@ -844,4 +844,3 @@
     </script>
 
 @endsection
-
