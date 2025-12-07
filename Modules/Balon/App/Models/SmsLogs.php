@@ -14,7 +14,10 @@ class SmsLogs extends Model
      * The attributes that are mass assignable.
      */
     protected $table = 'balon_sms_logs';
-    protected $fillable = [];
+    protected $fillable = [
+        'balon_request_id',
+        'text'
+    ];
     
     protected static function newFactory(): SmsLogsFactory
     {

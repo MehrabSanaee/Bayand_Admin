@@ -217,7 +217,7 @@
                         <div class="col-4">
                             <div class="d-print-none card mb-3">
                                 <div class="card-body p-3">
-                                    <ul class="list-inline ms-auto mb-0 d-flex flex-wrap" style="justify-content: space-between;">
+                                    <ul class="actionBar list-inline ms-auto mb-0 d-flex flex-wrap" style="justify-content: space-between;">
                                         <li class="list-inline-item align-bottom">
                                             <a href="/users/details/{{$request->user->id}}" class="avtar avtar-s btn-link-secondary" data-bs-toggle="tooltip"
                                             title="اطلاعات کاربر">
@@ -256,6 +256,11 @@
                                                 </a>
                                             </li>
                                         @endif
+                                        <li class="list-inline-item align-bottom">
+                                            <a href="#" class="avtar avtar-s btn-link-secondary block-request-btn" data-request-id="{{ $request->id }}" data-bs-toggle="tooltip" title="بلاک درخواست">
+                                                <i class="ph-duotone ph-prohibit f-22"></i>
+                                            </a>
+                                        </li>
 
 
                                     </ul>
@@ -862,6 +867,37 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
                         <button type="submit" class="btn btn-danger" id="submitBayandReject">رد درخواست</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Block Request Modal -->
+    <div class="modal fade" id="blockRequestModal" tabindex="-1" aria-labelledby="blockRequestModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger" id="blockRequestModalLabel">بلاک درخواست</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="blockRequestForm">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="ph-duotone ph-warning f-20 me-2"></i>
+                            با بلاک کردن این درخواست، دیگر قابل بررسی نخواهد بود.
+                        </div>
+                        <div class="mb-3">
+                            <label for="block_reason" class="form-label">دلیل بلاک <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="block_reason" name="block_reason" rows="4" placeholder="دلیل بلاک درخواست را وارد کنید..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">انصراف</button>
+                        <button type="submit" class="btn btn-danger" id="submitBlockRequest">
+                            <i class="ph-duotone ph-prohibit me-2"></i>بلاک درخواست
+                        </button>
                     </div>
                 </form>
             </div>
@@ -1551,6 +1587,106 @@
             modal.show();
         });
 
+        // Block Request Modal Functions
+        $(document).on('click', '.block-request-btn', function(e) {
+            e.preventDefault();
+            const requestId = $(this).data('request-id');
+            const modal = new bootstrap.Modal(document.getElementById('blockRequestModal'));
+            
+            // Store request ID in modal for later use
+            $('#blockRequestModal').data('request-id', requestId);
+            
+            // Clear previous input
+            $('#block_reason').val('');
+            
+            modal.show();
+        });
+
+        // Handle block request form submission
+        $('#blockRequestForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            const form = $(this);
+            const submitBtn = $('#submitBlockRequest');
+            const originalText = submitBtn.html();
+            const requestId = $('#blockRequestModal').data('request-id');
+            const blockReason = $('#block_reason').val().trim();
+            
+            if (!blockReason) {
+                alert('لطفاً دلیل بلاک را وارد کنید.');
+                return;
+            }
+            
+            // Disable submit button and show loading
+            submitBtn.prop('disabled', true).html('<i class="ph-duotone ph-spinner ph-spin me-2"></i>در حال ثبت...');
+            
+            // Send AJAX request
+            $.ajax({
+                url: '/balon/block-request/' + requestId,
+                method: 'POST',
+                data: {
+                    _token: '{{ csrf_token() }}',
+                    blockReason: blockReason
+                },
+                success: function(response) {
+                    if (response.success) {
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('blockRequestModal'));
+                        modal.hide();
+                        
+                        // Show success message
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'موفقیت',
+                                text: response.message || 'درخواست با موفقیت بلاک شد',
+                                confirmButtonText: 'باشه'
+                            }).then(() => {
+                                // Reload page to show updated status
+                                location.reload();
+                            });
+                        } else {
+                            alert(response.message || 'درخواست با موفقیت بلاک شد');
+                            location.reload();
+                        }
+                    } else {
+                        // Show error message
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'خطا',
+                                text: response.message || 'خطا در بلاک کردن درخواست',
+                                confirmButtonText: 'باشه'
+                            });
+                        } else {
+                            alert(response.message || 'خطا در بلاک کردن درخواست');
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    let errorMessage = 'خطا در ارتباط با سرور';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'خطا',
+                            text: errorMessage,
+                            confirmButtonText: 'باشه'
+                        });
+                    } else {
+                        alert(errorMessage);
+                    }
+                },
+                complete: function() {
+                    // Re-enable submit button
+                    submitBtn.prop('disabled', false).html(originalText);
+                }
+            });
+        });
+
         // Define number_format function for JavaScript
         function number_format(number) {
             // Convert to string and remove any non-digit characters
@@ -1718,5 +1854,3 @@
 
     </script>
 @endsection
-
-

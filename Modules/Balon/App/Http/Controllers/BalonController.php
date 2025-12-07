@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Modules\Balon\App\Models\Balon;
+use Modules\Balon\App\Models\SmsLogs;
 use Modules\Support\App\Models\Tickets;
 use Modules\Vendors\App\Models\Vendors;
 use Morilog\Jalali\Jalalian;
@@ -521,6 +523,87 @@ class BalonController extends Controller
         $balonrequest->save();
 
         return \response()->json(['success' => true] , 200);
+    }
+
+    public function blockRequest(Request $request , $id){
+        try {
+            $validation = $request->validate([
+                'blockReason' => 'required|string|min:5|max:500',
+            ]);
+            $balonRequest = Balon::where('id' , $id)->where('deleted', 0)->first();
+            if (!$balonRequest) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'درخواست وام یافت نشد.'
+                ], 400);
+            }
+
+            if($balonRequest->status === 'blocked'){
+                return response()->json([
+                    'success' => false,
+                    'message'=> 'کاربر قبلا بلاک شده است'
+                ], 400);
+            }
+
+            $balonRequest->status = 'blocked';
+            $balonRequest->reason = $validation['blockReason'];
+            if(!$balonRequest->save()){
+                return response()->json([
+                    'success' => false,
+                    'message' => 'خطا در آپدیت وضعیت به بلاک شده در دیتابیس'
+                ]);
+            }
+
+            try {
+                $user = User::find($balonRequest->user_id);
+                if ($user && $user->phone) {
+                    $message = $this->prepareMessage($validation['blockReason']);
+                    $this->sendSms($user->phone, $message);
+
+                    $smsLog = new SmsLogs();
+                    $smsLog->balon_request_id = $balonRequest->id;
+                    $smsLog->text = $message;
+                    $smsLog->save();
+                }
+            }catch (\Exception $exception){
+                Log::warning('خطا در ارسال SMS بلاک', [
+                    'request_id' => $id,
+                    'user_id' => $balonRequest->user_id,
+                    'error' => $exception->getMessage()
+                ]);
+            }
+            // Save log
+            $log = new BalonReasonLogs();
+            $log->balon_request_id = $balonRequest->id;
+            $log->reason = 'بایند بلاک شد به دلیل: ' . $validation['blockReason'];
+            $log->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'درخواست با موفقیت بلاک شد'
+            ], 200);
+        } catch (\Exception $e) {
+            Log::error('خطا در بلاک کردن درخواست', [
+                'request_id' => $id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'خطا در انجام عملیات. لطفاً دوباره تلاش کنید'
+            ], 500);
+        }
+
+    }
+
+    private function prepareMessage($reason){
+        $message = 'درخواست شما به دلیل زیر در بایند بلاک شد.' . "\n\n";
+        $message .= 'ملاحظات: ' . $reason . "\n\n";
+        $message .= 'panel.bayand.ir' . "\n\n";
+        $message .= 'بایند';
+
+        return $message;
     }
 
 }
