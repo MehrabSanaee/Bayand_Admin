@@ -9,6 +9,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Modules\Balon\App\Models\Balon;
 use Modules\Balon\App\Models\SmsLogs;
+use Modules\Balon\App\Models\ValidationRequest;
+use Modules\Balon\App\Models\ValidationRequests;
 use Modules\Support\App\Models\Tickets;
 use Modules\Vendors\App\Models\Vendors;
 use Morilog\Jalali\Jalalian;
@@ -382,10 +384,16 @@ class BalonController extends Controller
     public function getRequestsReportMonthly()
     {
         // Initialize arrays for different statuses
-        $blockedRequests = [];
+        $allRequests = [];
         $rejectedRequests = [];
         $paidRequests = [];
         $otherRequests = [];
+
+        // Initialize cumulative arrays
+        $cumulativeAllRequests = 0;
+        $cumulativeRejectedRequests = 0;
+        $cumulativePaidRequests = 0;
+        $cumulativeOtherRequests = 0;
 
         // Get data for last 30 days
         for ($i = 29; $i >= 0; $i--) {
@@ -393,27 +401,30 @@ class BalonController extends Controller
             $carbonDate = $date->toCarbon();
 
             // Get blocked requests
-            $allCount = Balon::whereDate('created_at', $carbonDate)->get()
-                ->count();
-            $allRequests[] = $allCount;
+            $allCount = Balon::whereDate('created_at', $carbonDate)->count();
+            $cumulativeAllRequests += $allCount;
+            $allRequests[] = $cumulativeAllRequests;
 
             // Get validation_us_rejected requests
-            $rejectedCount = Balon::where('status', ['validation_us_reject' , 'blocked'])
+            $rejectedCount = Balon::whereIn('status', ['validation_us_reject' , 'blocked'])
                 ->whereDate('created_at', $carbonDate)
                 ->count();
-            $rejectedRequests[] = $rejectedCount;
+            $cumulativeRejectedRequests += $rejectedCount;
+            $rejectedRequests[] = $cumulativeRejectedRequests;
 
             // Get paid requests
             $paidCount = Balon::where('status', 'loan_paid')
                 ->whereDate('created_at', $carbonDate)
                 ->count();
-            $paidRequests[] = $paidCount;
+            $cumulativePaidRequests += $paidCount;
+            $paidRequests[] = $cumulativePaidRequests;
 
             // Get other requests
             $otherCount = Balon::whereNotIn('status', ['blocked', 'validation_us_reject', 'loan_paid'])
                 ->whereDate('created_at', $carbonDate)
                 ->count();
-            $otherRequests[] = $otherCount;
+            $cumulativeOtherRequests += $otherCount;
+            $otherRequests[] = $cumulativeOtherRequests;
         }
 
         // Get total counts for each status
@@ -597,6 +608,44 @@ class BalonController extends Controller
 
     }
 
+    public function SendGroupSms(){
+//        $balonRequest = Balon::where(['step' => 6 , 'admin_reject' => 0 , 'deleted' => '0' , 'status' => 'user_verified'])->get();
+//        foreach ($balonRequest as $req) {
+//            $lastUpdate[$req] = jalalian::now()->subDays($req->period);
+//        }
+
+        $balonRequest = Balon::where(['step' => 2 , 'admin_reject' => 0 , 'deleted' => '0'])->whereNot('status', ['validation_us_reject'])->get();
+        foreach ($balonRequest as $request) {
+            //delete validation request
+            $valRequest = ValidationRequests::where('user_id' , $request->user_id)->first();
+            if (!$valRequest) {
+                try {
+                    $user = User::find($request->user_id);
+                    if ($user && $user->phone) {
+                        $message = 'پیگیری درخواست وام:' . "\n\n"  . 'کاربر گرامی با توجه به عدم دریافت نتیجه اعتبارسنجی شما از سمت بانک مرکزی، جهت ادامه فرآیند درخواست وام خود می بایست به پنل کاربری خود در بایند مراجعه کرده و از قسمت «وام های در دست اقدام» نسبت به تکمیل فرآیند، جهت دریافت نتیجه اعتبارسنجی، اقدام نمایید.'  . "\n\n";
+                        $message .= 'panel.bayand.ir' . "\n\n";
+                        $this->sendSms($user->phone, $message);
+
+                        $smsLog = new SmsLogs();
+                        $smsLog->balon_request_id = $request->id;
+                        $smsLog->text = $message;
+                        $smsLog->save();
+                    }
+                }catch (\Exception $exception){
+                    Log::warning('خطا در ارسال SMS بلاک', [
+                        'request_id' => $request->id,
+                        'user_id' => $request->user_id,
+                        'error' => $exception->getMessage()
+                    ]);
+                }
+            }
+
+        }
+
+        return $balonRequest;
+
+
+    }
     private function prepareMessage($reason){
         $message = 'درخواست شما به دلیل زیر در بایند بلاک شد.' . "\n\n";
         $message .= 'ملاحظات: ' . $reason . "\n\n";
@@ -605,5 +654,7 @@ class BalonController extends Controller
 
         return $message;
     }
+
+
 
 }
