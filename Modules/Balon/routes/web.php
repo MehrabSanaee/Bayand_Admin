@@ -28,7 +28,7 @@ Route::middleware(RoleMiddleware::class.':admin')->prefix('balon')->group(functi
     Route::get('/requests-report-weekly', [BalonController::class, 'getRequestsReportWeekly'])->name('balon.requests-report-weekly');
     Route::get('/general-report', [BalonController::class, 'getGeneralReport'])->name('balon.general-report');
     Route::post('/block-request/{id}', [BalonController::class, 'blockRequest'])->name('balon.block-request');
-    Route::get('/groupSms', [BalonController::class, 'SendGroupSms'])->name('balon.groupSms');
+    Route::get('/groupSms/{type}', [BalonController::class, 'SendGroupSms'])->name('balon.groupSms');
 
     // Proxy endpoints to LendTech_API Balon service
     Route::post('/api/upload-file', [BalonController::class, 'apiUploadFile'])->name('balon.api.upload-file');

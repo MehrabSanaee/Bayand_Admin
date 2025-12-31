@@ -608,43 +608,69 @@ class BalonController extends Controller
 
     }
 
-    public function SendGroupSms(){
-//        $balonRequest = Balon::where(['step' => 6 , 'admin_reject' => 0 , 'deleted' => '0' , 'status' => 'user_verified'])->get();
-//        foreach ($balonRequest as $req) {
-//            $lastUpdate[$req] = jalalian::now()->subDays($req->period);
-//        }
+    public function SendGroupSms($type){
+        if ($type === 'validation') {
+            $balonRequest = Balon::where(['step' => 2 , 'admin_reject' => 0 , 'deleted' => '0'])->whereNot('status', ['validation_us_reject'])->get();
+            foreach ($balonRequest as $request) {
+                //delete validation request
+                $valRequest = ValidationRequests::where('user_id' , $request->user_id)->first();
+                if (!$valRequest) {
+                    try {
+                        $user = User::find($request->user_id);
+                        if ($user && $user->phone) {
+                            $message = 'پیگیری درخواست وام:' . "\n\n"  . 'کاربر گرامی با توجه به عدم دریافت نتیجه اعتبارسنجی شما از سمت بانک مرکزی، جهت ادامه فرآیند درخواست وام خود می بایست به پنل کاربری خود در بایند مراجعه کرده و از قسمت «وام های در دست اقدام» نسبت به تکمیل فرآیند، جهت دریافت نتیجه اعتبارسنجی، اقدام نمایید.'  . "\n\n";
+                            $message .= 'panel.bayand.ir' . "\n\n";
+                            $this->sendSms($user->phone, $message);
 
-        $balonRequest = Balon::where(['step' => 2 , 'admin_reject' => 0 , 'deleted' => '0'])->whereNot('status', ['validation_us_reject'])->get();
-        foreach ($balonRequest as $request) {
-            //delete validation request
-            $valRequest = ValidationRequests::where('user_id' , $request->user_id)->first();
-            if (!$valRequest) {
-                try {
-                    $user = User::find($request->user_id);
-                    if ($user && $user->phone) {
-                        $message = 'پیگیری درخواست وام:' . "\n\n"  . 'کاربر گرامی با توجه به عدم دریافت نتیجه اعتبارسنجی شما از سمت بانک مرکزی، جهت ادامه فرآیند درخواست وام خود می بایست به پنل کاربری خود در بایند مراجعه کرده و از قسمت «وام های در دست اقدام» نسبت به تکمیل فرآیند، جهت دریافت نتیجه اعتبارسنجی، اقدام نمایید.'  . "\n\n";
-                        $message .= 'panel.bayand.ir' . "\n\n";
-                        $this->sendSms($user->phone, $message);
-
-                        $smsLog = new SmsLogs();
-                        $smsLog->balon_request_id = $request->id;
-                        $smsLog->text = $message;
-                        $smsLog->save();
+                            $smsLog = new SmsLogs();
+                            $smsLog->balon_request_id = $request->id;
+                            $smsLog->text = $message;
+                            $smsLog->save();
+                        }
+                    }catch (\Exception $exception){
+                        Log::warning('خطا در ارسال SMS بلاک', [
+                            'request_id' => $request->id,
+                            'user_id' => $request->user_id,
+                            'error' => $exception->getMessage()
+                        ]);
                     }
-                }catch (\Exception $exception){
+                }
+
+            }
+
+            return $balonRequest;
+        }
+
+        if ($type === 'created') {
+            $users = User::where('national_id' , '1690174064')
+                ->select('id','fname' , 'lname' ,'phone')->get();
+            foreach ($users as $user) {
+                $balonRequest = Balon::where('user_id' , $user->id)->latest()->first();
+                $balonRequestId = $balonRequest->id;
+
+                $user['balonRequestId'] = $balonRequestId;
+                try {
+                    $message = 'پیگیری درخواست وام:' . "\n\n"  . 'کاربر گرامی با توجه به عدم دریافت نتیجه درخواست شما از سمت بانک ، جهت ادامه فرآیند درخواست وام خود می بایست به پنل کاربری خود در بایند مراجعه کرده و از قسمت «وام های در دست اقدام» نسبت به تکمیل فرآیند اقدام نمایید.'  . "\n\n";
+                    $message .= 'panel.bayand.ir' . "\n\n";
+                    $this->sendSms($user->phone, $message);
+
+                    $smsLog = new SmsLogs();
+                    $smsLog->balon_request_id = $balonRequestId;
+                    $smsLog->text = $message;
+                    $smsLog->save();
+
+                } catch (\Exception $exception){
                     Log::warning('خطا در ارسال SMS بلاک', [
-                        'request_id' => $request->id,
-                        'user_id' => $request->user_id,
+                        'request_id' => $balonRequestId,
+                        'user_id' => $user->id,
                         'error' => $exception->getMessage()
                     ]);
                 }
             }
-
+            return $users;
         }
 
-        return $balonRequest;
-
-
+        return 'None of the conditions were met.';
     }
     private function prepareMessage($reason){
         $message = 'درخواست شما به دلیل زیر در بایند بلاک شد.' . "\n\n";

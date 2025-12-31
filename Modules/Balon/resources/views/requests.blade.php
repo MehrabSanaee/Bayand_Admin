@@ -183,7 +183,7 @@
                                         <span class="badge bg-light-danger">رد شده توسط بایند</span>
                                     @elseif($request->step === 4 && $request->status === 'need_to_correct_fields')
                                         <span class="badge bg-light-primary">در انتظار ویرایش مدارک توسط کاربر</span>
-                                    @elseif($request->step === 5 && $request->status === '0')
+                                    @elseif($request->step === 5 && ($request->status === '0' || $request->status = 'created'))
                                         <span class="badge bg-light-primary">در انتظار اعتبار سنجی ایرانیان بالون</span>
                                     @elseif($request->step === 5 && $request->status === 'loan_filled')
                                         <span class="badge bg-light-warning">در انتظار بررسی مدارک توسط بالون</span>
