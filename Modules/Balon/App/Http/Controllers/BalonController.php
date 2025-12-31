@@ -129,7 +129,7 @@ class BalonController extends Controller
             $requestFollow = BalonFollow::where('balon_request_id', $request->id)->latest()->first();
             if($requestFollow) { $request->follow = true; $request->followDate = $requestFollow->created_at; } else { $request->follow = false; }
         }
-
+        
         return view('balon::requests', compact('requests', 'vendors'));
         
     }

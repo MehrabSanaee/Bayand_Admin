@@ -81,7 +81,7 @@
                         </div>
                     </div>
                 </form>
-                
+
                 @php
                     $blockedOrRejected = $requests->filter(function($req) {
                         return ($req->status === 'blocked')
@@ -103,7 +103,6 @@
                         return isset($req->deleted) && (int)$req->deleted === 1;
                     });
                 @endphp
-
                 <ul class="nav nav-tabs invoice-tab border-bottom mb-3" id="balonTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="tab-all" data-bs-toggle="tab" data-bs-target="#tab-all-pane" type="button" role="tab" aria-controls="tab-all-pane" aria-selected="true">
@@ -183,7 +182,9 @@
                                         <span class="badge bg-light-danger">رد شده توسط بایند</span>
                                     @elseif($request->step === 4 && $request->status === 'need_to_correct_fields')
                                         <span class="badge bg-light-primary">در انتظار ویرایش مدارک توسط کاربر</span>
-                                    @elseif($request->step === 5 && ($request->status === '0' || $request->status = 'created'))
+                                    @elseif($request->step === 5 && ($request->status === '0'))
+                                        <span class="badge bg-light-primary">در انتظار اعتبار سنجی ایرانیان بالون</span>
+                                    @elseif($request->step === 5 && ($request->status === 'created'))
                                         <span class="badge bg-light-primary">در انتظار اعتبار سنجی ایرانیان بالون</span>
                                     @elseif($request->step === 5 && $request->status === 'loan_filled')
                                         <span class="badge bg-light-warning">در انتظار بررسی مدارک توسط بالون</span>
