@@ -531,6 +531,7 @@ class BalonController extends Controller
         $balonrequest = Balon::where('id' , $id)->where('deleted', 0)->first();
         $balonrequest->requested_credit = $newAmount;
         $balonrequest->payback_period = $newPeriod;
+        $balonrequest->bayand_confirm = 'confirmed';
         $balonrequest->save();
 
         return \response()->json(['success' => true] , 200);

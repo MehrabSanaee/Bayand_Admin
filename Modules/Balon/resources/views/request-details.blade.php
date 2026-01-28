@@ -1756,7 +1756,6 @@
                 method: 'POST',
                 data: form.serialize(),
                 success: function(response) {
-                    console.log(response);
                     if (response.success) {
                         // Update button text to show API call progress
                         submitBtn.html('<i class="ph-duotone ph-spinner ph-spin me-2"></i> در حال ویرایش مبلغ ...');

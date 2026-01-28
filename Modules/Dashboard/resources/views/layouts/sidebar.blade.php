@@ -125,9 +125,20 @@
                     </a>
                 </li>
 
-
-               
-            
+                <li class="pc-item pc-caption"><label>مالی</label>
+                    <svg class="pc-icon">
+                        <use xlink:href="#custom-layer"></use>
+                    </svg>
+                </li>
+                <li class="pc-item pc-hasmenu"><a href="#" class="pc-link"><span class="pc-micon"><svg class="pc-icon"><use
+                                        xlink:href="#custom-dollar-circle"></use></svg> </span><span
+                                class="pc-mtext">حسابداری</span> <span
+                                class="pc-arrow"><i data-feather="chevron-right"></i></span></a>
+                    <ul class="pc-submenu">
+                        <li class="pc-item"><a class="pc-link" href="">کارمزد پذیرندگان</a></li>
+                        <li class="pc-item"><a class="pc-link" href="">کارمزد متقاضین</a></li>
+                    </ul>
+                </li>
                 <li class="pc-item pc-caption"><label>پنل ادمین</label>
                     <svg class="pc-icon">
                         <use xlink:href="#custom-layer"></use>
@@ -143,6 +154,8 @@
                         <li class="pc-item"><a class="pc-link" href="membership-list.html">گزارشات ورود به سیستم</a></li>
                     </ul>
                 </li>
+
+
             </ul>
         </div>
     </div>

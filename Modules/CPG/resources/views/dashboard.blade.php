@@ -70,7 +70,7 @@
             <div class="card table-card">
                 <div class="card-header d-flex align-items-center justify-content-between">
                     <h5>آخرین درخواست های وام</h5>
-                    <a href="/balon/requests" class="link-primary">مشاهده همه</a>
+                    <a href="/vendors/requestsList" class="link-primary">مشاهده همه</a>
                 </div>
                 <div class="card-body">
                     @if($requests->count() > 0)

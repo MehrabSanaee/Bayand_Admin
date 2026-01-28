@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\Fluent\Concerns\Has;
 use Modules\Balon\App\Models\Balon;
+use Modules\Balon\App\Models\UserValidation;
 use Modules\CPG\App\Models\BayandFactors;
 use Modules\CPG\App\Models\CpgFactors;
 use Modules\CPG\App\Models\CpgSettlements;
@@ -499,7 +500,7 @@ class CPGController extends Controller
             'phone' => 'required',
             'factors' => 'required',
             'factor_num' => 'required',
-            'factors.0.file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'factors.0.file' => 'required|file|mimes:pdf,jpg,jpeg,png,heic|max:5120',
             'factors.0.pay_amount' => 'required|numeric',
             'factors.0.credit_amount' => 'required|numeric',
             'factors.0.about' => 'required|string'
@@ -682,5 +683,117 @@ class CPGController extends Controller
         }
 
         return view('cpg::requestsList')->with('requests' , $requests);
+    }
+
+    public function getRequestDetails($requestId)
+    {
+        try {
+            // Get the request with user data
+            $request = Balon::where('id', $requestId)
+                ->where('shop_id', Auth::guard('vendor')->user()->vendor_id)
+                ->first();
+
+            if (!$request) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'درخواست یافت نشد'
+                ], 404);
+            }
+
+            // Get user details with all required fields
+            $user = User::where('id', $request->user_id)->first();
+            $validationData = UserValidation::where('user_id', $request->user_id)->first();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'کاربر یافت نشد'
+                ], 404);
+            }
+
+            // Format the response data with all user details
+            $responseData = [
+                'success' => true,
+                'data' => [
+                    'user' => [
+                        'fname' => $user->fname ?? '',
+                        'lname' => $user->lname ?? '',
+                        'phone' => $user->phone ?? '',
+                        'national_id' => $user->national_id ?? '',
+                        'occupation_type' => $request->occupation_type ?? '',
+                        'occupation_title' => $request->occupation_title ?? '',
+                    ],
+                    'request' => [
+                        'id' => $request->id,
+                        'requested_credit' => $request->requested_credit ?? 0,
+                        'payback_period' => $request->payback_period ?? 0,
+                        'created_at' => jdate($request->created_at)->format('Y/m/d'),
+                        'updated_at' => jdate($request->updated_at)->format('Y/m/d'),
+                        'step' => $request->step,
+                        'status' => $request->status,
+                        'bayand_confirm' => $request->bayand_confirm,
+                        'balon_reason' => $request->reason,
+                        'status_text' => $this->getRequestStatusText($request),
+                        'monthly_cost' => $request->monthly_cost ?? 0,
+                        'monthly_installments' => $request->monthly_installments ?? 0,
+                        'income_amount' => $request->income_amount ?? 0,
+                        'repayment_ability' => ($request->income_amount * 0.6) ?? 0,
+                        'credit_rank' => $validationData->rank ?? '',
+                        'credit_score' => $validationData->score ?? '',
+                    ]
+                ]
+            ];
+
+            return response()->json($responseData);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'خطا در دریافت اطلاعات: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    private function getRequestStatusText($request)
+    {
+        if ($request->step === 2 && $request->status === '0') {
+            return 'در انتظار اعتبار سنجی بایند';
+        } elseif ($request->step === 2 && $request->status === 'validation_us_reject') {
+            return 'رد شده از اعتبار سنجی بایند';
+        } elseif ($request->step === 3 && $request->status === '0') {
+            return 'در انتظار تکمیل مبلغ درخواستی';
+        } elseif ($request->step === 3 && $request->status === 'need_to_correct_fields') {
+            return 'در انتظار ویرایش مبلغ یا مدت زمان توسط کاربر';
+        } elseif ($request->step === 4 && $request->status === '0' && $request->bayand_confirm === 'not_reviewed') {
+            return 'در انتظار تشکیل پرونده بانک';
+        } elseif ($request->step === 4 && $request->bayand_confirm === 'waiting') {
+            return 'در انتظار بررسی مدارک توسط بایند';
+        } elseif ($request->step === 4 && $request->bayand_confirm === 'rejected' && $request->status !== 'need_to_correct_fields') {
+            return 'در انتظار ویرایش مدارک توسط کاربر';
+        } elseif ($request->step === 4 && $request->status === 'need_to_correct_fields') {
+            return 'در انتظار ویرایش مدارک توسط کاربر';
+        } elseif ($request->step === 5 && $request->status === '0') {
+            return 'در انتظار اعتبار سنجی ایرانیان بانک';
+        } elseif ($request->step === 5 && $request->status === 'loan_filled') {
+            return 'در انتظار بررسی مدارک توسط بانک';
+        } elseif ($request->status === 'blocked') {
+            return 'بلاک شده توسط بانک';
+        } elseif ($request->step === 6) {
+            return 'در انتظار پرداخت هزینه زیرساخت';
+        } elseif ($request->step === 7 && $request->status === 'user_verified') {
+            return 'در انتظار ثبت چک';
+        } elseif ($request->step === 7 && $request->status === 'cheque_image_need_verification') {
+            return 'در انتظار بررسی تصویر چک توسط بانک';
+        } elseif ($request->step === 7 && $request->status === 'cheque_need_correction') {
+            return 'در انتظار ویرایش چک توسط کاربر';
+        } elseif ($request->step === 8 && $request->status === 'cheque_uploaded') {
+            return 'در انتظار تایید قرارداد توسط کاربر';
+        } elseif ($request->step === 8 && $request->status === 'cheque_verified') {
+            return 'در انتظار تحویل فیزیکی چک';
+        } elseif ($request->step === 8 && $request->status === 'loan_paid') {
+            return 'پرداخت شده';
+        } else {
+            return 'نامشخص';
+        }
     }
 }

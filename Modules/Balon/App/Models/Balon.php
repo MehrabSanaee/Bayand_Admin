@@ -19,6 +19,7 @@ class Balon extends Model
     protected $table = 'balon_request';
     protected $fillable = [
         'user_id',
+        'shop_id',
         'step',
         'status',
         'admin_reject',
@@ -26,6 +27,8 @@ class Balon extends Model
         'bayand_confirm',
         'bayand_reason',
         'need_correction',
+        'uuid',
+        'requested_credit',
     ];
     
     protected $casts = [

@@ -42,5 +42,5 @@ Route::middleware(VendorsMiddleware::class)->prefix('vendors')->group(function (
     Route::get('/download/receipt/{factorId}', [CPGController::class, 'downloadSettlementReceipt'])->name('vendors.downloadSettlementReceipt');
 
     Route::get('/requestsList', [CPGController::class, 'requestsList'])->name('vendors.requestsList');
+    Route::get('/request-details/{requestId}', [CPGController::class, 'getRequestDetails'])->name('vendors.requestDetails');
 });
-

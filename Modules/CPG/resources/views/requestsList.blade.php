@@ -97,7 +97,7 @@
                             <th class="text-center">تاریخ آخرین اقدام</th>
                             <th class="text-center">مبلغ درخواستی</th>
                             <th class="text-center">وضعیت</th>
-
+                            <th class="text-center">جزئیات</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -150,6 +150,11 @@
                                         <span class="badge bg-light-secondary">نامشخص</span>
                                     @endif
                                 </td>
+                                <td class="text-center" >
+                                    <a href="#" class="avtar avtar-xs btn-link-secondary btn-pc-default requestDetailsModal" data-request-id="{{ $request->id }}">
+                                        <i class="ti ti-eye f-18"></i>
+                                    </a>
+                                </td>
                             </tr>
                             @endforeach
                         </tbody>
@@ -176,6 +181,7 @@
                                     <th class="text-center">تاریخ آخرین اقدام</th>
                                     <th class="text-center">مبلغ درخواستی</th>
                                     <th class="text-center">وضعیت</th>
+                                    <th class="text-center">جزئیات</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -227,6 +233,11 @@
                                             @else
                                                 <span class="badge bg-light-secondary">نامشخص</span>
                                             @endif
+                                        </td>
+                                        <td class="text-center" >
+                                            <a href="#" class="avtar avtar-xs btn-link-secondary btn-pc-default requestDetailsModal" data-request-id="{{ $request->id }}">
+                                                <i class="ti ti-eye f-18"></i>
+                                            </a>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -625,5 +636,259 @@
         });
     </script>
 
-@endsection
+    <!-- Request Details Modal -->
+    <div class="modal fade" id="requestDetailsModal" tabindex="-1" aria-labelledby="requestDetailsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="requestDetailsModalLabel">جزئیات درخواست</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Loading State -->
+                    <div id="loadingState" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">در حال بارگذاری...</span>
+                        </div>
+                        <p class="mt-2">در حال بارگذاری اطلاعات...</p>
+                    </div>
+                    
+                    <!-- Content State -->
+                    <div id="contentState" style="display: none;">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span>وضعیت فعلی درخواست: </span>
+                                    <span class="badge bg-light-warning rounded-pill ms-2" id="statusBadge">-</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <span>تایید اولیه بایند: </span>
+                                    <span class="text-dark ms-2" id="bayandConfirm">-</span>
+                                </div>
 
+                            </div>
+                            <div class="col-sm-6 text-sm-end">
+                                <h6><span class="text-muted f-w-400">تاریخ ایجاد درخواست:</span><span id="requestCreatedDate">-</span></h6>
+                                <h6><span class="text-muted f-w-400">تاریخ آخرین تغییرات:</span><span id="requestUpdatedDate">-</span></h6>
+                            </div>
+
+                            <div class="col-sm-12" id="reasonDiv" style="display: none;">
+                                <div class="border rounded p-3 border-danger">
+                                    <h6>دلیل اعلامی بانک:</h6>
+                                    <div class="row">
+                                        <div class="col-12"><span class="mb-2 text-danger" id="balonReason">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row userData">
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3">
+                                    <h6>اطلاعات کاربر درخواست کننده:</h6>
+                                    <div class="row">
+                                        <div class="col-6"><p class="mb-2">نام: <b id="userFname">-</b></p></div>
+                                        <div class="col-6"><p class="mb-2">کد ملی: <b id="userNationalId">-</b></p></div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6"><p class="mb-2">نام خانوادگی: <b id="userLname">-</b></p></div>
+                                        <div class="col-6"><p class="mb-2">شماره موبایل: <b id="userPhone">-</b></p></div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6"><p class="mb-2">نوع شغل: <span><b id="userOccupationType">-</b></span></p></div>
+                                        <div class="col-6">
+                                            <p class="mb-2">عنوان شغلی:
+                                                <span><b id="userOccupationTitle">-</b></span>
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="border rounded p-3">
+                                    <h6>اطلاعات درآمدی و درخواست:</h6>
+                                    <div class="row" id="userValidationRow" style="display: none;">
+                                        <div class="col-6"><p class="mb-2">رتبه اعتباری: <b id="userCreditRank">-</b></p></div>
+                                        <div class="col-6">
+                                            <p class="mb-2">امتیاز اعتباری: <b id="userCreditScore">-</b></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-6"><p class="mb-2">درآمد ماهیانه: <b id="userMonthlyIncome">-</b></p></div>
+                                        <div class="col-6"><p class="mb-2">توان بازپرداخت: <b id="userRepaymentAbility">-</b></p></div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-6"><p class="mb-2">مبلغ درخواستی: <span><b id="requestedAmount">-</b></span></p></div>
+                                        <div class="col-6">
+                                            <p class="mb-2">مدت بازپرداخت:
+                                                <span><b id="paybackPeriod">-</b></span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Error State -->
+                    <div id="errorState" class="alert alert-danger" role="alert" style="display: none;">
+                        <i class="ph-duotone ph-warning-circle me-2"></i>
+                        <span id="errorMessage">خطا در بارگذاری اطلاعات</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Details Modal Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get references to modal elements
+            const modal = new bootstrap.Modal(document.getElementById('requestDetailsModal'));
+            const loadingState = document.getElementById('loadingState');
+            const contentState = document.getElementById('contentState');
+            const errorState = document.getElementById('errorState');
+            const errorMessage = document.getElementById('errorMessage');
+            const reasonDiv = document.getElementById('reasonDiv');
+
+            // Content elements
+            const statusBadge = document.getElementById('statusBadge');
+            const balonReason = document.getElementById('balonReason');
+
+            // Function to show loading state
+            function showLoadingState() {
+                loadingState.style.display = 'block';
+                contentState.style.display = 'none';
+                errorState.style.display = 'none';
+                reasonDiv.style.display = 'none';
+            }
+
+            //Show Bank reason section
+            function showReasonState(){
+                reasonDiv.style.display = 'block';
+            }
+            // Function to show content state
+            function showContentState(data) {
+                console.log(data);
+                //Show content section
+                loadingState.style.display = 'none';
+                contentState.style.display = 'block';
+                errorState.style.display = 'none';
+
+                // Set today's date
+                document.getElementById('requestCreatedDate').textContent = data.request.created_at || 'نامشخص';
+                document.getElementById('requestUpdatedDate').textContent = data.request.updated_at || 'نامشخص';
+
+                // Populate user data
+                document.getElementById('userFname').textContent = data.user.fname || '-';
+                document.getElementById('userNationalId').textContent = data.user.national_id || '-';
+                document.getElementById('userLname').textContent = data.user.lname || '-';
+                document.getElementById('userPhone').textContent = data.user.phone || '-';
+
+
+                // Convert occupation type
+                let occupationTypeText = '-';
+                if (data.user.occupation_type === 'employee') {
+                    occupationTypeText = 'کارمند';
+                } else if (data.user.occupation_type === 'employer/freelancer') {
+                    occupationTypeText = 'آزاد';
+                }
+                document.getElementById('userOccupationType').textContent = occupationTypeText;
+                
+                document.getElementById('userOccupationTitle').textContent = data.user.occupation_title || '-';
+                
+                // Show validation row if data exists
+                const validationRow = document.getElementById('userValidationRow');
+                if (data.request.credit_rank || data.request.credit_score) {
+                    validationRow.style.display = 'flex';
+                    document.getElementById('userCreditRank').textContent = data.request.credit_rank || '-';
+                    document.getElementById('userCreditScore').textContent = data.request.credit_score || '-';
+                } else {
+                    validationRow.style.display = 'none';
+                }
+                
+                document.getElementById('userMonthlyIncome').textContent = data.request.income_amount ? data.request.income_amount.toLocaleString('fa-IR') + ' ریال' : '-';
+                document.getElementById('userRepaymentAbility').textContent = data.request.repayment_ability ? data.request.repayment_ability.toLocaleString('fa-IR') + ' ریال' : '-';
+                document.getElementById('requestedAmount').textContent = data.request.requested_credit ? data.request.requested_credit.toLocaleString('fa-IR') + ' ریال' : '-';
+                document.getElementById('paybackPeriod').textContent = data.request.payback_period ? data.request.payback_period.toLocaleString('fa-IR') + ' ماهه' : '-';
+                
+                document.getElementById('statusBadge').textContent = data.request.status_text || '-';
+                document.getElementById('balonReason').textContent = data.request.balon_reason || '-';
+
+                //Generate bayand status text
+                let bayandConfirmText = '-';
+                if (data.request.bayand_confirm === 'confirmed') {
+                    bayandConfirmText = 'تأیید شده';
+                } else if (data.request.bayand_confirm === 'rejected') {
+                    bayandConfirmText = 'رد شده';
+                } else if (data.request.bayand_confirm === 'not_reviewed') {
+                    bayandConfirmText = 'بررسی نشده';
+                } else if (data.request.bayand_confirm === 'waiting') {
+                    bayandConfirmText = 'در انتظار بررسی';
+                }
+                document.getElementById('bayandConfirm').textContent = bayandConfirmText;
+
+                // Update status badge color based on status
+                const statusBadge = document.getElementById('statusBadge');
+                if (data.request.status_text && data.request.status_text.includes('پرداخت شده')) {
+                    statusBadge.className = 'badge bg-light-success';
+                } else if (data.request.status_text && data.request.status_text.includes('رد شده')) {
+                    statusBadge.className = 'badge bg-light-danger';
+                } else {
+                    statusBadge.className = 'badge bg-light-warning text-dark';
+                }
+            }
+
+
+                // Function to show error state
+                function showErrorState(message) {
+                    loadingState.style.display = 'none';
+                    contentState.style.display = 'none';
+                    errorState.style.display = 'block';
+                    errorMessage.textContent = message;
+                }
+
+                // Handle request details modal click events
+                document.querySelectorAll('.requestDetailsModal').forEach(button => {
+                    button.addEventListener('click', function (e) {
+                        e.preventDefault();
+
+                        const requestId = this.getAttribute('data-request-id');
+
+                        // Show modal and loading state
+                        modal.show();
+                        showLoadingState();
+
+                        // Make AJAX request to get detailed information
+                        fetch(`/vendors/request-details/${requestId}`)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    // Populate modal with detailed data
+                                    showContentState(data.data);
+                                    if(data.data.request.balon_reason){
+                                        showReasonState();
+                                    }
+                                } else {
+                                    showErrorState(`خطا در بارگذاری اطلاعات: ${data.message}`);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                showErrorState('خطا در بارگذاری اطلاعات. لطفاً دوباره تلاش کنید.');
+                            });
+                    });
+                });
+            });
+
+    </script>
+
+@endsection
