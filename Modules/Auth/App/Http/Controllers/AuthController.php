@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Modules\Auth\App\Http\Requests\AdminUsersRequest;
 use Modules\Auth\App\Models\AdminUsers;
+use function Laravel\Prompts\error;
 
 class AuthController extends Controller
 {
@@ -21,6 +22,10 @@ class AuthController extends Controller
             $user = User::where('id', $userId)->first();
             if ($user->hasRole('admin')){
                 return redirect()->route('admin.dashboard');
+            } elseif ($user->hasRole('finance')){
+                return redirect()->route('finance.report.vendors');
+            }else {
+                return 'error';
             }
         }
         return view('auth::login');
