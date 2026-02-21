@@ -104,7 +104,7 @@
                                             @elseif($request->step === 4 && $request->bayand_confirm === 'waiting')
                                                 <span class="badge bg-light-danger">در انتظار بررسی مدارک توسط بایند</span>
                                             @elseif($request->step === 4 && $request->bayand_confirm === 'rejected' && $request->status !== 'need_to_correct_fields')
-                                                <span class="badge bg-light-danger">رد شده توسط بایند</span>
+                                                <span class="badge bg-light-danger">نیازمند ویرایش توسط کاربر</span>
                                             @elseif($request->step === 4 && $request->status === 'need_to_correct_fields')
                                                 <span class="badge bg-light-primary">در انتظار ویرایش مدارک توسط کاربر</span>
                                             @elseif($request->step === 5 && $request->status === '0')
